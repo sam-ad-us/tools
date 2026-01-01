@@ -2,9 +2,9 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/ca
 import type { Category } from '@/lib/data';
 import Link from 'next/link';
 
-export function CategoryCard({ name, description, icon: Icon }: Category) {
+export function CategoryCard({ name, description, icon: Icon, path }: Category) {
   return (
-    <Link href="#">
+    <Link href={path}>
       <Card className="group h-full transform transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
         <CardHeader className="flex flex-row items-start gap-4 space-y-0">
           <div className="rounded-lg bg-primary/10 p-3">
