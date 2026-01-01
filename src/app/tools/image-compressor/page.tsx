@@ -6,15 +6,20 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Upload, Download, RefreshCw, ImageIcon, FileText } from 'lucide-react';
+import { Upload, Download, RefreshCw, ImageIcon, FileText, Target } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+type CompressionMode = 'quality' | 'size';
 
 export default function ImageCompressorPage() {
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [originalPreview, setOriginalPreview] = useState<string | null>(null);
   const [compressedPreview, setCompressedPreview] = useState<string | null>(null);
   const [quality, setQuality] = useState(0.8);
+  const [targetSize, setTargetSize] = useState(100); // Target size in KB
+  const [compressionMode, setCompressionMode] = useState<CompressionMode>('quality');
   const [isCompressing, setIsCompressing] = useState(false);
   const [originalSize, setOriginalSize] = useState<number | null>(null);
   const [compressedSize, setCompressedSize] = useState<number | null>(null);
@@ -48,7 +53,57 @@ export default function ImageCompressorPage() {
     }
   };
 
-  const handleCompress = () => {
+  const compressByQuality = (img: HTMLImageElement, quality: number): Promise<Blob> => {
+    return new Promise((resolve, reject) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return reject(new Error('Could not get canvas context.'));
+      
+      ctx.drawImage(img, 0, 0);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Canvas to Blob conversion failed.'));
+        },
+        'image/jpeg',
+        quality
+      );
+    });
+  }
+
+  const compressToTargetSize = async (img: HTMLImageElement, targetKb: number) => {
+    const targetBytes = targetKb * 1024;
+    let minQuality = 0;
+    let maxQuality = 1;
+    let currentQuality = 0.5;
+    let compressedBlob: Blob | null = null;
+    
+    // Max 10 iterations to prevent infinite loops
+    for (let i = 0; i < 10; i++) {
+        const blob = await compressByQuality(img, currentQuality);
+        if (Math.abs(blob.size - targetBytes) < 5 * 1024) { // Within 5KB of target
+            compressedBlob = blob;
+            break;
+        }
+        if (blob.size > targetBytes) {
+            maxQuality = currentQuality;
+        } else {
+            minQuality = currentQuality;
+        }
+        currentQuality = (minQuality + maxQuality) / 2;
+        compressedBlob = blob;
+    }
+
+    if (!compressedBlob) {
+        throw new Error('Compression to target size failed.');
+    }
+    return compressedBlob;
+  };
+
+
+  const handleCompress = async () => {
     if (!originalFile || !originalPreview) {
       toast({ variant: 'destructive', title: 'No Image', description: 'Please upload an image to compress.' });
       return;
@@ -58,35 +113,30 @@ export default function ImageCompressorPage() {
     setCompressedPreview(null);
     setCompressedSize(null);
 
-    const img = document.createElement('img');
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              setCompressedSize(blob.size);
-              const reader = new FileReader();
-              reader.onloadend = () => {
-                setCompressedPreview(reader.result as string);
-                setIsCompressing(false);
-              };
-              reader.readAsDataURL(blob);
-            }
-          },
-          'image/jpeg',
-          quality
-        );
-      } else {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not get canvas context.' });
+    try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = document.createElement('img');
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Image failed to load.'));
+            img.src = originalPreview;
+        });
+
+        const blob = compressionMode === 'size'
+            ? await compressToTargetSize(img, targetSize)
+            : await compressByQuality(img, quality);
+        
+        setCompressedSize(blob.size);
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setCompressedPreview(reader.result as string);
+        };
+        reader.readAsDataURL(blob);
+
+    } catch (error: any) {
+        toast({ variant: 'destructive', title: 'Error', description: error.message || 'Compression failed.' });
+    } finally {
         setIsCompressing(false);
-      }
-    };
-    img.src = originalPreview;
+    }
   };
   
   const handleDownload = () => {
@@ -120,7 +170,7 @@ export default function ImageCompressorPage() {
         <Card className="mt-12">
           <CardHeader>
             <CardTitle>Upload and Compress</CardTitle>
-            <CardDescription>Select an image, choose a quality level, and compress it.</CardDescription>
+            <CardDescription>Select an image, choose a compression mode, and compress it.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
@@ -168,8 +218,13 @@ export default function ImageCompressorPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row items-center gap-4">
-                    <div className="flex-grow w-full space-y-2">
+                <Tabs value={compressionMode} onValueChange={(value) => setCompressionMode(value as CompressionMode)} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="quality">Quality</TabsTrigger>
+                    <TabsTrigger value="size">Target Size</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="quality" className="mt-4 space-y-4">
+                     <div className="space-y-2">
                         <Label htmlFor="quality-slider">Quality: {Math.round(quality * 100)}%</Label>
                         <Slider
                             id="quality-slider"
@@ -181,11 +236,34 @@ export default function ImageCompressorPage() {
                             disabled={isCompressing}
                         />
                     </div>
-                    <Button onClick={handleCompress} disabled={isCompressing} className="w-full sm:w-auto self-end">
-                        <RefreshCw className="mr-2" />
-                        {isCompressing ? 'Compressing...' : 'Compress'}
-                    </Button>
+                  </TabsContent>
+                  <TabsContent value="size" className="mt-4 space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="target-size">Target Size (KB)</Label>
+                      <div className="relative">
+                        <Target className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            id="target-size"
+                            type="number"
+                            value={targetSize}
+                            onChange={(e) => setTargetSize(Number(e.target.value))}
+                            className="pl-9"
+                            placeholder="e.g., 100"
+                            min="1"
+                            disabled={isCompressing}
+                        />
+                      </div>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+
+                <div className="text-center">
+                  <Button onClick={handleCompress} disabled={isCompressing} className="w-full sm:w-auto">
+                      <RefreshCw className="mr-2" />
+                      {isCompressing ? 'Compressing...' : 'Compress Image'}
+                  </Button>
                 </div>
+
               </div>
             )}
           </CardContent>
