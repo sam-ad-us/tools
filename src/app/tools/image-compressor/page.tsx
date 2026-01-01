@@ -53,7 +53,7 @@ export default function ImageCompressorPage() {
     }
   };
 
-  const compressByQuality = (img: HTMLImageElement, quality: number): Promise<Blob> => {
+  const compressByQuality = (img: HTMLImageElement, quality: number, mimeType: string): Promise<Blob> => {
     return new Promise((resolve, reject) => {
       const canvas = document.createElement('canvas');
       canvas.width = img.width;
@@ -67,39 +67,43 @@ export default function ImageCompressorPage() {
           if (blob) resolve(blob);
           else reject(new Error('Canvas to Blob conversion failed.'));
         },
-        'image/jpeg',
+        mimeType,
         quality
       );
     });
   }
 
-  const compressToTargetSize = async (img: HTMLImageElement, targetKb: number) => {
+  const compressToTargetSize = async (img: HTMLImageElement, targetKb: number, mimeType: string) => {
     const targetBytes = targetKb * 1024;
     let minQuality = 0;
     let maxQuality = 1;
-    let currentQuality = 0.5;
-    let compressedBlob: Blob | null = null;
+    let currentQuality = 0.75;
+    let bestBlob: Blob | null = null;
     
-    // Max 10 iterations to prevent infinite loops
-    for (let i = 0; i < 10; i++) {
-        const blob = await compressByQuality(img, currentQuality);
-        if (Math.abs(blob.size - targetBytes) < 5 * 1024) { // Within 5KB of target
-            compressedBlob = blob;
+    // Max 12 iterations to find the best size
+    for (let i = 0; i < 12; i++) {
+        const blob = await compressByQuality(img, currentQuality, mimeType);
+        
+        if (!bestBlob || Math.abs(blob.size - targetBytes) < Math.abs(bestBlob.size - targetBytes)) {
+          bestBlob = blob;
+        }
+
+        if (Math.abs(blob.size - targetBytes) < 1024) { // Within 1KB is great
             break;
         }
+
         if (blob.size > targetBytes) {
             maxQuality = currentQuality;
         } else {
             minQuality = currentQuality;
         }
         currentQuality = (minQuality + maxQuality) / 2;
-        compressedBlob = blob;
     }
 
-    if (!compressedBlob) {
+    if (!bestBlob) {
         throw new Error('Compression to target size failed.');
     }
-    return compressedBlob;
+    return bestBlob;
   };
 
 
@@ -120,10 +124,12 @@ export default function ImageCompressorPage() {
             img.onerror = () => reject(new Error('Image failed to load.'));
             img.src = originalPreview;
         });
+        
+        const outputMimeType = 'image/jpeg'; // Force JPEG for predictable compression
 
         const blob = compressionMode === 'size'
-            ? await compressToTargetSize(img, targetSize)
-            : await compressByQuality(img, quality);
+            ? await compressToTargetSize(img, targetSize, outputMimeType)
+            : await compressByQuality(img, quality, originalFile.type);
         
         setCompressedSize(blob.size);
         const reader = new FileReader();
@@ -144,7 +150,11 @@ export default function ImageCompressorPage() {
     const link = document.createElement('a');
     link.href = compressedPreview;
     const finalFilename = outputFilename || getFilenameWithoutExtension(originalFile.name);
-    link.download = `${finalFilename}-compressed.jpg`;
+    
+    // In size mode, we force JPEG, so the extension should be .jpg
+    const extension = compressionMode === 'size' ? 'jpg' : originalFile.type.split('/')[1] || 'jpg';
+    
+    link.download = `${finalFilename}-compressed.${extension}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -214,7 +224,7 @@ export default function ImageCompressorPage() {
                         className="pl-9 pr-12"
                         placeholder="Enter desired filename"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">.jpg</span>
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">.{compressionMode === 'size' ? 'jpg' : (originalFile?.type.split('/')[1] || 'jpg')}</span>
                   </div>
                 </div>
 
@@ -258,7 +268,7 @@ export default function ImageCompressorPage() {
                 </Tabs>
 
                 <div className="text-center">
-                  <Button onClick={handleCompress} disabled={isCompressing} className="w-full sm:w-auto">
+                  <Button onClick={handleCompress} disabled={isCompressing || !originalFile} className="w-full sm:w-auto">
                       <RefreshCw className="mr-2" />
                       {isCompressing ? 'Compressing...' : 'Compress Image'}
                   </Button>
