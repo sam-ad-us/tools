@@ -1,77 +1,135 @@
 'use client';
 
-import { useState, useRef, ChangeEvent } from 'react';
+import { useState, useRef, ChangeEvent, DragEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Upload, Download, RefreshCw, ImageIcon, FileText } from 'lucide-react';
+import { Upload, Download, RefreshCw, ImageIcon, FileText, X } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
-type Format = 'png' | 'jpeg' | 'webp';
+type ClientSupportedFormat = 'png' | 'jpeg' | 'webp';
+
+type ConversionResult = {
+  url: string; // Can be a data: URL or a remote https:// URL
+  filename: string;
+  size: number | null; // Size in bytes
+};
+
+// --- Conversion Logic (Browser-based) ---
+
+/**
+ * Converts an image file to a specified format using the browser's Canvas API.
+ * @param file The original image file.
+ * @param format The target format (png, jpeg, or webp).
+ * @returns A promise that resolves to a data URL of the converted image.
+ */
+function convertImageInBrowser(file: File, format: ClientSupportedFormat): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = document.createElement('img');
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+
+        if (!ctx) {
+          return reject(new Error('Could not get canvas context.'));
+        }
+
+        // For formats that don't support transparency (like JPEG), fill background with white
+        if (format === 'jpeg') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0);
+
+        try {
+          const dataUrl = canvas.toDataURL(`image/${format}`);
+          resolve(dataUrl);
+        } catch (e) {
+          reject(new Error('Image conversion failed. The format might not be supported by your browser.'));
+        }
+      };
+      img.onerror = () => reject(new Error('Failed to load image for conversion.'));
+      img.src = event.target?.result as string;
+    };
+    reader.onerror = () => reject(new Error('Failed to read the input file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// --- Main Page Component ---
 
 export default function ImageConverterPage() {
   const [originalFile, setOriginalFile] = useState<File | null>(null);
   const [originalPreview, setOriginalPreview] = useState<string | null>(null);
-  const [convertedPreview, setConvertedPreview] = useState<string | null>(null);
+  const [convertedResult, setConvertedResult] = useState<ConversionResult | null>(null);
+
   const [outputFilename, setOutputFilename] = useState('');
-  const [format, setFormat] = useState<Format>('png');
+  const [format, setFormat] = useState<ClientSupportedFormat>('png');
+  
   const [isConverting, setIsConverting] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const getFilenameWithoutExtension = (filename: string) => {
-    return filename.substring(0, filename.lastIndexOf('.')) || filename;
-  }
+  const getFilenameWithNewExt = (originalName: string, newExt: string) => {
+    const baseName = originalName.substring(0, originalName.lastIndexOf('.')) || originalName;
+    return `${baseName}.${newExt}`;
+  };
 
   const handleFileSelect = (file: File | null) => {
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        toast({
-          variant: 'destructive',
-          title: 'Invalid File Type',
-          description: 'Please upload a valid image file.',
-        });
-        return;
-      }
-      setOriginalFile(file);
-      setConvertedPreview(null);
-      setOutputFilename(getFilenameWithoutExtension(file.name));
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setOriginalPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  }
+    if (!file) return;
 
+    if (!file.type.startsWith('image/')) {
+      toast({
+        variant: 'destructive',
+        title: 'Invalid File Type',
+        description: 'Please upload a supported image file.',
+      });
+      return;
+    }
+    
+    resetState();
+    setOriginalFile(file);
+    setOutputFilename(getFilenameWithNewExt(file.name, format));
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setOriginalPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+  
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     handleFileSelect(event.target.files?.[0] ?? null);
   };
 
-  const handleDragEnter = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDragEnter = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
     setIsDragging(true);
   };
   
-  const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
     setIsDragging(false);
   };
   
-  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    // You can add visual cues for drag over here if needed
   };
 
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
     setIsDragging(false);
@@ -81,60 +139,45 @@ export default function ImageConverterPage() {
     }
   };
 
-  const handleConvert = () => {
-    if (!originalFile || !originalPreview) {
-      toast({
-        variant: 'destructive',
-        title: 'No Image Selected',
-        description: 'Please upload an image to convert.',
-      });
+  const handleConvert = async () => {
+    if (!originalFile) {
+      toast({ variant: 'destructive', title: 'No Image Selected' });
       return;
     }
 
     setIsConverting(true);
-    setConvertedPreview(null);
+    setConvertedResult(null);
 
-    const img = document.createElement('img');
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        // For formats that don't support transparency (like JPEG), fill background with white
-        if (format === 'jpeg') {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        ctx.drawImage(img, 0, 0);
-        const dataUrl = canvas.toDataURL(`image/${format}`);
-        setConvertedPreview(dataUrl);
-      } else {
-         toast({
-          variant: 'destructive',
-          title: 'Conversion Failed',
-          description: 'Could not get canvas context.',
-        });
-      }
-      setIsConverting(false);
-    };
-    img.onerror = () => {
+    try {
+      const dataUrl = await convertImageInBrowser(originalFile, format);
+      
+      // In a browser-only context, we can get the size of the Base64 string,
+      // which is a rough approximation. A more accurate size would require a Blob.
+      const sizeInBytes = Math.ceil(dataUrl.length * 0.75);
+
+      setConvertedResult({
+        url: dataUrl,
+        filename: getFilenameWithNewExt(originalFile.name, format),
+        size: sizeInBytes,
+      });
+      toast({ title: 'Conversion Successful', description: 'Your image is ready for download.' });
+    } catch (error: any) {
       toast({
         variant: 'destructive',
-        title: 'Image Load Error',
-        description: 'Could not load the selected image.',
+        title: 'Conversion Failed',
+        description: error.message || 'An unknown error occurred.',
       });
+    } finally {
       setIsConverting(false);
-    };
-    img.src = originalPreview;
+    }
   };
   
   const handleDownload = () => {
-    if (!convertedPreview) return;
+    if (!convertedResult) return;
+    
     const link = document.createElement('a');
-    link.href = convertedPreview;
-    const finalFilename = outputFilename || getFilenameWithoutExtension(originalFile?.name || 'converted');
-    link.download = `${finalFilename}.${format}`;
+    link.href = convertedResult.url;
+    link.download = outputFilename || convertedResult.filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -143,32 +186,33 @@ export default function ImageConverterPage() {
   const resetState = () => {
     setOriginalFile(null);
     setOriginalPreview(null);
-    setConvertedPreview(null);
+    setConvertedResult(null);
     setOutputFilename('');
     setIsConverting(false);
-    if(fileInputRef.current) {
+    if (fileInputRef.current) {
         fileInputRef.current.value = '';
     }
-  }
+  };
+
+  const handleFormatChange = (newFormat: ClientSupportedFormat) => {
+    setFormat(newFormat);
+    if (originalFile) {
+      setOutputFilename(getFilenameWithNewExt(originalFile.name, newFormat));
+    }
+  };
 
   return (
     <div className="container py-12">
       <div className="mx-auto max-w-5xl">
         <div className="text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Image Converter</h1>
-          <p className="mt-4 text-lg text-muted-foreground">Convert images to different formats like PNG, JPEG, and WEBP.</p>
+          <p className="mt-4 text-lg text-muted-foreground">Convert images to PNG, JPEG, and WEBP formats right in your browser.</p>
         </div>
 
         {!originalPreview ? (
           <Card 
-            className={cn(
-                "mt-12 transition-colors",
-                isDragging && "border-primary ring-2 ring-primary"
-            )}
-            onDragEnter={handleDragEnter}
-            onDragLeave={handleDragLeave}
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
+            className={cn("mt-12 transition-colors", isDragging && "border-primary ring-2 ring-primary")}
+            onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={handleDragOver} onDrop={handleDrop}
           >
             <CardHeader>
                 <CardTitle>Upload an Image</CardTitle>
@@ -183,7 +227,7 @@ export default function ImageConverterPage() {
                     <p className="font-medium text-muted-foreground">
                         Drop image here, or <span className="text-primary">click to browse</span>
                     </p>
-                    <p className="text-sm text-muted-foreground">Supports PNG, JPG, GIF, and more for input.</p>
+                    <p className="text-sm text-muted-foreground">Supports most image formats for input.</p>
                 </div>
                 <Input id="image-upload" type="file" accept="image/*" onChange={handleFileChange} ref={fileInputRef} className="hidden" />
             </CardContent>
@@ -198,17 +242,17 @@ export default function ImageConverterPage() {
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                       <h3 className="mb-2 text-center font-semibold text-sm">Original</h3>
-                      <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
+                      <div className="relative aspect-square w-full overflow-hidden rounded-lg border">
                           <Image src={originalPreview} alt="Original image preview" layout="fill" objectFit="contain" />
                       </div>
                    </div>
                    <div>
                       <h3 className="mb-2 text-center font-semibold text-sm">Converted</h3>
-                      <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted/30 flex items-center justify-center">
+                      <div className="relative aspect-square w-full overflow-hidden rounded-lg border bg-muted/30 flex items-center justify-center">
                         {isConverting ? (
                            <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
-                        ) : convertedPreview ? (
-                           <Image src={convertedPreview} alt="Converted image preview" layout="fill" objectFit="contain" />
+                        ) : convertedResult ? (
+                           <Image src={convertedResult.url} alt="Converted image preview" layout="fill" objectFit="contain" />
                         ) : (
                            <div className="text-center text-muted-foreground">
                              <ImageIcon className="h-12 w-12 mx-auto" />
@@ -243,7 +287,7 @@ export default function ImageConverterPage() {
 
                         <div className="space-y-2">
                             <Label htmlFor="format-select">Output Format</Label>
-                            <Select value={format} onValueChange={(value) => setFormat(value as Format)}>
+                            <Select value={format} onValueChange={(value) => handleFormatChange(value as ClientSupportedFormat)}>
                                 <SelectTrigger id="format-select" className="w-full">
                                     <SelectValue placeholder="Select format" />
                                 </SelectTrigger>
@@ -253,7 +297,7 @@ export default function ImageConverterPage() {
                                     <SelectItem value="webp">WEBP</SelectItem>
                                 </SelectContent>
                             </Select>
-                            <p className='text-xs text-muted-foreground pt-1'>Note: More formats like GIF, SVG, AVIF, etc., require server-side processing and are not available in this browser-based tool.</p>
+                            <p className='text-xs text-muted-foreground pt-1'>Note: More formats (GIF, AVIF, etc.) require server-side processing and are not available in this browser-based tool.</p>
                         </div>
                         <Button onClick={handleConvert} disabled={isConverting} className="w-full">
                             <RefreshCw className="mr-2 h-4 w-4" />
@@ -261,12 +305,13 @@ export default function ImageConverterPage() {
                         </Button>
                     </CardContent>
                     <CardFooter className="flex flex-col gap-4">
-                        <Button onClick={handleDownload} disabled={!convertedPreview || isConverting} className="w-full">
+                        <Button onClick={handleDownload} disabled={!convertedResult || isConverting} className="w-full">
                             <Download className="mr-2 h-4 w-4" />
                             Download Converted Image
                          </Button>
                          <Button variant="outline" onClick={resetState} className="w-full">
-                            Convert Another Image
+                            <X className="mr-2 h-4 w-4" />
+                            Convert Another
                          </Button>
                     </CardFooter>
                 </Card>
