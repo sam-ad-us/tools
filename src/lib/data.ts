@@ -19,7 +19,7 @@ export type Category = {
 export const categories: Category[] = [
   {
     name: 'Image Tools',
-    description: 'Edit, convert, and generate images with ease.',
+    description: 'Edit, convert, and resize images with ease.',
     icon: ImageIcon,
     path: '/categories/image-tools',
     tools: [
