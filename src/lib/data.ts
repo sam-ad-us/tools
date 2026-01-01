@@ -1,4 +1,4 @@
-import { ImageIcon, Type, Code, LineChart, Calculator, File, Crop, Minimize, RefreshCw, CaseSensitive, Pilcrow, FileText, Braces, Link as LinkIcon, Binary, Tags, Search, Percent, CalendarDays, Table2, Scale, Landmark, HeartPulse } from 'lucide-react';
+import { ImageIcon, Type, Code, LineChart, Calculator, File, Crop, Minimize, RefreshCw, CaseSensitive, Pilcrow, FileText, Braces, Link as LinkIcon, Binary, Tags, Search, Percent, CalendarDays, Table2, Scale, Landmark, HeartPulse, Receipt, Gift, UserCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type Tool = {
@@ -144,6 +144,24 @@ export const categories: Category[] = [
             description: 'Estimate your monthly loan payments.',
             icon: Landmark,
             path: '/tools/loan-calculator',
+        },
+        {
+            name: 'Age Calculator',
+            description: 'Find out your exact age in years, months, and days.',
+            icon: UserCircle,
+            path: '/tools/age-calculator',
+        },
+        {
+            name: 'Sales Tax Calculator',
+            description: 'Calculate sales tax for any amount and rate.',
+            icon: Receipt,
+            path: '/tools/sales-tax-calculator',
+        },
+        {
+            name: 'Discount Calculator',
+            description: 'Figure out the final price after a discount.',
+            icon: Gift,
+            path: '/tools/discount-calculator',
         }
     ]
   },
