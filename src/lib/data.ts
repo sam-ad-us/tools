@@ -93,6 +93,12 @@ export const categories: Category[] = [
         icon: Binary,
         path: '/tools/base64-encoder-decoder',
       },
+      {
+        name: 'CSV to JSON Converter',
+        description: 'Convert CSV data into JSON format.',
+        icon: Table2,
+        path: '/tools/csv-to-json-converter',
+      },
     ]
   },
   {
@@ -147,7 +153,7 @@ export const categories: Category[] = [
         },
         {
             name: 'Scientific Calculator',
-            description: 'Perform complex mathematical calculations.',
+            description: 'Perform standard and scientific calculations.',
             icon: FunctionSquare,
             path: '/tools/scientific-calculator',
         },
@@ -157,20 +163,6 @@ export const categories: Category[] = [
             icon: FunctionSquare,
             path: '/tools/advanced-scientific-calculator',
         }
-    ]
-  },
-  {
-    name: 'File Converter',
-    description: 'Convert files from one format to another.',
-    icon: File,
-    path: '/categories/file-converter',
-    tools: [
-      {
-        name: 'CSV to JSON Converter',
-        description: 'Convert CSV data into JSON format.',
-        icon: Table2,
-        path: '/tools/csv-to-json-converter',
-      },
     ]
   },
 ];
