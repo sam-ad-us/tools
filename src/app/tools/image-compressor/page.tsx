@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { Upload, Download, RefreshCw, ImageIcon } from 'lucide-react';
+import { Upload, Download, RefreshCw, ImageIcon, FileText } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,8 +18,13 @@ export default function ImageCompressorPage() {
   const [isCompressing, setIsCompressing] = useState(false);
   const [originalSize, setOriginalSize] = useState<number | null>(null);
   const [compressedSize, setCompressedSize] = useState<number | null>(null);
+  const [outputFilename, setOutputFilename] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const getFilenameWithoutExtension = (filename: string) => {
+    return filename.substring(0, filename.lastIndexOf('.')) || filename;
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -36,6 +41,7 @@ export default function ImageCompressorPage() {
       setOriginalSize(file.size);
       setCompressedPreview(null);
       setCompressedSize(null);
+      setOutputFilename(getFilenameWithoutExtension(file.name));
       const reader = new FileReader();
       reader.onloadend = () => setOriginalPreview(reader.result as string);
       reader.readAsDataURL(file);
@@ -87,8 +93,8 @@ export default function ImageCompressorPage() {
     if (!compressedPreview || !originalFile) return;
     const link = document.createElement('a');
     link.href = compressedPreview;
-    const name = originalFile.name.substring(0, originalFile.name.lastIndexOf('.'));
-    link.download = `${name}-compressed.jpg`;
+    const finalFilename = outputFilename || getFilenameWithoutExtension(originalFile.name);
+    link.download = `${finalFilename}-compressed.jpg`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -146,6 +152,21 @@ export default function ImageCompressorPage() {
                       {compressedSize && sizeReduction < 0 && <p className="text-center text-sm font-medium text-yellow-600 mt-2">File size may increase for small images</p>}
                    </div>
                  </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="output-filename">Output Filename</Label>
+                  <div className="relative">
+                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        id="output-filename"
+                        value={outputFilename}
+                        onChange={(e) => setOutputFilename(e.target.value)}
+                        className="pl-9 pr-12"
+                        placeholder="Enter desired filename"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">.jpg</span>
+                  </div>
+                </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-4">
                     <div className="flex-grow w-full space-y-2">

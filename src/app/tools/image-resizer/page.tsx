@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Upload, Download, RefreshCw, ImageIcon, Crop } from 'lucide-react';
+import { Upload, Download, RefreshCw, ImageIcon, Crop, FileText } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
@@ -19,8 +19,13 @@ export default function ImageResizerPage() {
   const [originalDimensions, setOriginalDimensions] = useState({ w: 0, h: 0 });
   const [keepAspectRatio, setKeepAspectRatio] = useState(true);
   const [isResizing, setIsResizing] = useState(false);
+  const [outputFilename, setOutputFilename] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const getFilenameWithoutExtension = (filename: string) => {
+    return filename.substring(0, filename.lastIndexOf('.')) || filename;
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -31,6 +36,7 @@ export default function ImageResizerPage() {
       }
       setOriginalFile(file);
       setResizedPreview(null);
+      setOutputFilename(getFilenameWithoutExtension(file.name));
       const reader = new FileReader();
       reader.onloadend = (e) => {
         const url = e.target?.result as string;
@@ -96,9 +102,9 @@ export default function ImageResizerPage() {
     if (!resizedPreview || !originalFile) return;
     const link = document.createElement('a');
     link.href = resizedPreview;
-    const name = originalFile.name.substring(0, originalFile.name.lastIndexOf('.'));
+    const finalFilename = outputFilename || getFilenameWithoutExtension(originalFile.name);
     const ext = originalFile.name.substring(originalFile.name.lastIndexOf('.') + 1);
-    link.download = `${name}-resized-${width}x${height}.${ext}`;
+    link.download = `${finalFilename}-resized-${width}x${height}.${ext}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -163,6 +169,20 @@ export default function ImageResizerPage() {
                       <Label htmlFor="height">Height (px)</Label>
                       <Input id="height" type="number" value={height} onChange={handleHeightChange} min="1" />
                     </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="output-filename">Output Filename</Label>
+                  <div className="relative">
+                    <FileText className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input 
+                        id="output-filename"
+                        value={outputFilename}
+                        onChange={(e) => setOutputFilename(e.target.value)}
+                        className="pl-9"
+                        placeholder="Enter desired filename"
+                    />
                   </div>
                 </div>
 
