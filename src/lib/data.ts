@@ -37,7 +37,7 @@ export const categories: Category[] = [
         },
         {
             name: 'Image Compressor',
-            description: 'Reduce image file size without losing quality.',
+            description: 'Reduce image file size without losing significant quality.',
             icon: Minimize,
             path: '/tools/image-compressor',
         }
@@ -89,7 +89,7 @@ export const categories: Category[] = [
       },
       {
         name: 'Base64 Encoder/Decoder',
-        description: 'Encode or decode data using Base64.',
+        description: 'Encode or decode data and images using Base64.',
         icon: Binary,
         path: '/tools/base64-encoder-decoder',
       },
@@ -128,12 +128,6 @@ export const categories: Category[] = [
             path: '/tools/percentage-calculator',
         },
         {
-            name: 'Date Calculator',
-            description: 'Calculate the duration between two dates.',
-            icon: CalendarDays,
-            path: '/tools/date-calculator',
-        },
-        {
             name: 'BMI Calculator',
             description: 'Calculate your Body Mass Index.',
             icon: HeartPulse,
@@ -146,8 +140,8 @@ export const categories: Category[] = [
             path: '/tools/loan-calculator',
         },
         {
-            name: 'Age Calculator',
-            description: 'Find out your exact age in years, months, and days.',
+            name: 'Age & Date Calculator',
+            description: 'Find your age or calculate the duration between two dates.',
             icon: UserCircle,
             path: '/tools/age-calculator',
         },
