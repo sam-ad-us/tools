@@ -82,7 +82,7 @@ export default function ImageConverterPage() {
   };
 
   const handleConvert = () => {
-    if (!originalFile) {
+    if (!originalFile || !originalPreview) {
       toast({
         variant: 'destructive',
         title: 'No Image Selected',
@@ -94,46 +94,39 @@ export default function ImageConverterPage() {
     setIsConverting(true);
     setConvertedPreview(null);
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = document.createElement('img');
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0);
-          const dataUrl = canvas.toDataURL(`image/${format}`);
-          setConvertedPreview(dataUrl);
-        } else {
-           toast({
-            variant: 'destructive',
-            title: 'Conversion Failed',
-            description: 'Could not get canvas context.',
-          });
+    const img = document.createElement('img');
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        // For formats that don't support transparency (like JPEG), fill background with white
+        if (format === 'jpeg') {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
-        setIsConverting(false);
-      };
-      img.onerror = () => {
-        toast({
+        ctx.drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL(`image/${format}`);
+        setConvertedPreview(dataUrl);
+      } else {
+         toast({
           variant: 'destructive',
-          title: 'Image Load Error',
-          description: 'Could not load the selected image.',
+          title: 'Conversion Failed',
+          description: 'Could not get canvas context.',
         });
-        setIsConverting(false);
-      };
-      img.src = event.target?.result as string;
+      }
+      setIsConverting(false);
     };
-    reader.onerror = () => {
-       toast({
-        variant: 'destructive' as const,
-        title: 'File Read Error',
-        description: 'Could not read the selected file.',
+    img.onerror = () => {
+      toast({
+        variant: 'destructive',
+        title: 'Image Load Error',
+        description: 'Could not load the selected image.',
       });
       setIsConverting(false);
     };
-    reader.readAsDataURL(originalFile);
+    img.src = originalPreview;
   };
   
   const handleDownload = () => {
