@@ -253,15 +253,16 @@ export default function ImageConverterPage() {
                                     <SelectItem value="webp">WEBP</SelectItem>
                                 </SelectContent>
                             </Select>
+                            <p className='text-xs text-muted-foreground pt-1'>Note: More formats like GIF, SVG, AVIF, etc., require server-side processing and are not available in this browser-based tool.</p>
                         </div>
                         <Button onClick={handleConvert} disabled={isConverting} className="w-full">
-                            <RefreshCw className="mr-2" />
+                            <RefreshCw className="mr-2 h-4 w-4" />
                             {isConverting ? 'Converting...' : 'Convert Image'}
                         </Button>
                     </CardContent>
                     <CardFooter className="flex flex-col gap-4">
                         <Button onClick={handleDownload} disabled={!convertedPreview || isConverting} className="w-full">
-                            <Download className="mr-2" />
+                            <Download className="mr-2 h-4 w-4" />
                             Download Converted Image
                          </Button>
                          <Button variant="outline" onClick={resetState} className="w-full">
