@@ -1,0 +1,134 @@
+/**
+ * This ruleset enforces a strict user-ownership model for the Toolbox Central platform.
+ *
+ * Core Philosophy:
+ * The security model is centered around the principle that users have exclusive control
+ * over their own data. All user-specific information is stored in a private data tree,
+ * ensuring strong isolation between users. A separate, locked-down collection is
+ * used to manage administrator roles for server-side checks.
+ *
+ * Data Structure:
+ * - /users/{userId}: Contains private user profile documents. Each document is only
+ *   accessible by the authenticated user whose UID matches the document ID.
+ * - /roles_admin/{userId}: An internal collection used for role verification. It is
+ *   not accessible by any client, but can be checked by other security rules to
+ *   grant administrative privileges.
+ *
+ * Key Security Decisions:
+ * - Default Deny: All paths are closed by default. Access must be explicitly granted.
+ * - No User Enumeration: The ability to list documents in the top-level `/users`
+ *   collection is disabled to protect user privacy and prevent data scraping.
+ * - Admin Roles: The `/roles_admin` collection is completely locked from all client
+ *   read/write operations. It serves as a secure, server-side lookup table. Admins
+ *   must be designated through a trusted backend process or the Firebase Console.
+ * - Path and Data Integrity: For user documents, a rule enforces that the `id` field
+ *   within the document must always match the document's ID (`userId`), ensuring
+ *   data consistency and preventing relational data from being misplaced.
+ *
+ * Denormalization for Authorization:
+ * The `/roles_admin/{userId}` collection is a prime example of denormalization for
+ * authorization. Instead of querying a complex roles document, rules can use a
+ * simple and performant `exists()` call on this collection to verify if a user
+ * has administrative privileges.
+ *
+ * Structural Segregation:
+ * The separation of user data (`/users`) and administrative roles (`/roles_admin`)
+ * into distinct top-level collections creates a clear security boundary. This prevents
+ * any possibility of user data rules unintentionally exposing role information.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----------------------------------------------------------------------
+    // Helper Functions
+    // ----------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     * This is the foundation of the user ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Verifies ownership for an existing document. Used for update and delete
+     * operations to ensure the target document exists before modification.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // /**
+    //  * Checks if a user is an administrator by verifying the existence of their
+    //  * UID in the locked-down roles_admin collection.
+    //  */
+    // function isAdmin() {
+    //   return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    // }
+
+    /**
+     * Validates that the user document being created contains an `id` field
+     * that matches the user's auth UID. This enforces relational integrity.
+     */
+    function hasValidUserDataOnCreate(userId) {
+      return request.resource.data.id == userId;
+    }
+    
+    /**
+     * Enforces that critical identity fields within a user document cannot be
+     * changed after the document has been created.
+     */
+    function isUserDataImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    // ----------------------------------------------------------------------
+    // Collection Rules
+    // ----------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile documents. Access is strictly limited
+     * to the document owner.
+     * @path /users/{userId}
+     * @allow (get) A signed-in user to read their own profile document.
+     * @deny (list) Any user, signed-in or not, from listing all user documents.
+     * @deny (create) A user attempting to create a profile for a different user ID.
+     * @principle Restricts access to a user's own data tree and enforces
+     * relational integrity between the auth UID and the document data.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && hasValidUserDataOnCreate(userId);
+      allow update: if isExistingOwner(userId) && isUserDataImmutable();
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description A secure, server-side lookup collection to identify admins.
+     * This collection is completely locked down from all client access.
+     * @path /roles_admin/{userId}
+     * @allow (none) No client operation is ever permitted.
+     * @deny (get) A user trying to check if they or someone else is an admin.
+     * @deny (create) A user attempting to grant themselves admin privileges.
+     * @principle Implements a "deny by default" security posture for critical
+     * role-based access control data, forcing management via a trusted backend.
+     */
+    match /roles_admin/{userId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
