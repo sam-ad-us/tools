@@ -73,7 +73,7 @@ export default function MetaTagGeneratorPage() {
             <Card className="flex flex-col">
                 <CardHeader>
                     <CardTitle>Generated Meta Tags</CardTitle>
-                    <CardDescription>Copy and paste these tags into the `<head>` section of your HTML.</CardDescription>
+                    <CardDescription>Copy and paste these tags into the <code>{`<head>`}</code> section of your HTML.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow">
                     <div className="relative h-full">
