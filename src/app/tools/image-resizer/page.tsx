@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Upload, Download, RefreshCw, ImageIcon, AspectRatio } from 'lucide-react';
+import { Upload, Download, RefreshCw, ImageIcon, Crop } from 'lucide-react';
 import Image from 'next/image';
 import { useToast } from '@/hooks/use-toast';
 import { Switch } from '@/components/ui/switch';
@@ -150,7 +150,7 @@ export default function ImageResizerPage() {
                   <div className="flex items-center space-x-2">
                     <Switch id="aspect-ratio-lock" checked={keepAspectRatio} onCheckedChange={setKeepAspectRatio} />
                     <Label htmlFor="aspect-ratio-lock" className="flex items-center gap-2 cursor-pointer">
-                      <AspectRatio />
+                      <Crop />
                       Lock Aspect Ratio
                     </Label>
                   </div>
