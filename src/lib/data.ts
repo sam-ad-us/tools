@@ -160,10 +160,10 @@ export const categories: Category[] = [
     ]
   },
   {
-    name: 'File Utilities',
-    description: 'Convert and manage different file formats.',
+    name: 'File Converter',
+    description: 'Convert your files from one format to another.',
     icon: File,
-    path: '/categories/file-utilities',
+    path: '/categories/file-converter',
     tools: [
         {
             name: 'CSV to JSON Converter',

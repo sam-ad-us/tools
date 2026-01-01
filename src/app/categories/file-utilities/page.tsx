@@ -3,19 +3,19 @@ import { categories } from '@/lib/data';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 
-export default function FileUtilitiesPage() {
-  const fileUtilitiesCategory = categories.find(c => c.name === 'File Utilities');
+export default function FileConverterPage() {
+  const fileConverterCategory = categories.find(c => c.name === 'File Converter');
 
-  if (!fileUtilitiesCategory || !fileUtilitiesCategory.tools) {
+  if (!fileConverterCategory || !fileConverterCategory.tools) {
     return (
       <div className="container py-12 text-center">
-        <h1 className="text-4xl font-bold">File Utilities</h1>
+        <h1 className="text-4xl font-bold">File Converter</h1>
         <p className="mt-4 text-lg text-muted-foreground">No tools found in this category.</p>
       </div>
     );
   }
 
-  const { name, description, tools } = fileUtilitiesCategory;
+  const { name, description, tools } = fileConverterCategory;
 
   return (
     <div className="container py-12">
