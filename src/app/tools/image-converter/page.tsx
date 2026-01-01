@@ -53,6 +53,24 @@ export default function ImageConverterPage() {
     handleFileSelect(event.target.files?.[0] ?? null);
   };
 
+  const handleDragEnter = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(true);
+  };
+  
+  const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(false);
+  };
+  
+  const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    // You can add visual cues for drag over here if needed
+  };
+
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -151,12 +169,12 @@ export default function ImageConverterPage() {
         {!originalPreview ? (
           <Card 
             className={cn(
-                "mt-12",
+                "mt-12 transition-colors",
                 isDragging && "border-primary ring-2 ring-primary"
             )}
-            onDragEnter={() => setIsDragging(true)}
-            onDragLeave={() => setIsDragging(false)}
-            onDragOver={(e) => e.preventDefault()}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
             onDrop={handleDrop}
           >
             <CardHeader>
@@ -172,7 +190,7 @@ export default function ImageConverterPage() {
                     <p className="font-medium text-muted-foreground">
                         Drop image here, or <span className="text-primary">click to browse</span>
                     </p>
-                    <p className="text-sm text-muted-foreground">Supports PNG, JPG, GIF, and more.</p>
+                    <p className="text-sm text-muted-foreground">Supports PNG, JPG, GIF, and more for input.</p>
                 </div>
                 <Input id="image-upload" type="file" accept="image/*" onChange={handleFileChange} ref={fileInputRef} className="hidden" />
             </CardContent>
