@@ -1,4 +1,4 @@
-import { ImageIcon, Type, Code, LineChart, Calculator, File, Crop, Minimize, RefreshCw, CaseSensitive, Pilcrow, FileText, Braces, Link as LinkIcon, Binary, Tags, Search, Percent, CalendarDays, Table2 } from 'lucide-react';
+import { ImageIcon, Type, Code, LineChart, Calculator, File, Crop, Minimize, RefreshCw, CaseSensitive, Pilcrow, FileText, Braces, Link as LinkIcon, Binary, Tags, Search, Percent, CalendarDays, Table2, Scale, Landmark, HeartPulse } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type Tool = {
@@ -10,7 +10,7 @@ export type Tool = {
 
 export type Category = {
   name: string;
-  description: string;
+  description:string;
   icon: LucideIcon;
   path: string;
   tools?: Tool[];
@@ -123,7 +123,7 @@ export const categories: Category[] = [
     tools: [
         {
             name: 'Percentage Calculator',
-            description: 'Quickly calculate percentages.',
+            description: 'Quickly calculate percentages for various scenarios.',
             icon: Percent,
             path: '/tools/percentage-calculator',
         },
@@ -132,6 +132,18 @@ export const categories: Category[] = [
             description: 'Calculate the duration between two dates.',
             icon: CalendarDays,
             path: '/tools/date-calculator',
+        },
+        {
+            name: 'BMI Calculator',
+            description: 'Calculate your Body Mass Index.',
+            icon: HeartPulse,
+            path: '/tools/bmi-calculator',
+        },
+        {
+            name: 'Loan Calculator',
+            description: 'Estimate your monthly loan payments.',
+            icon: Landmark,
+            path: '/tools/loan-calculator',
         }
     ]
   },
