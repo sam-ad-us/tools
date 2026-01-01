@@ -1,4 +1,4 @@
-import { ImageIcon, Type, Code, LineChart, Calculator, File, Crop, Minimize, RefreshCw, CaseSensitive, Pilcrow, FileText, Braces, Link as LinkIcon, Binary, Tags, Search, Percent, UserCircle, Table2, Landmark, HeartPulse, Receipt, Gift } from 'lucide-react';
+import { ImageIcon, Type, Code, LineChart, Calculator, File, Crop, Minimize, RefreshCw, CaseSensitive, Pilcrow, FileText, Braces, Link as LinkIcon, Binary, Tags, Search, Percent, UserCircle, Table2, Landmark, HeartPulse, Receipt, Gift, FunctionSquare } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export type Tool = {
@@ -144,6 +144,18 @@ export const categories: Category[] = [
             description: 'Find your age or calculate the duration between two dates.',
             icon: UserCircle,
             path: '/tools/age-calculator',
+        },
+        {
+            name: 'Scientific Calculator',
+            description: 'Perform complex mathematical calculations.',
+            icon: FunctionSquare,
+            path: '/tools/scientific-calculator',
+        },
+        {
+            name: 'Advanced Scientific Calculator',
+            description: 'A scientific calculator with calculation history.',
+            icon: FunctionSquare,
+            path: '/tools/advanced-scientific-calculator',
         }
     ]
   },
