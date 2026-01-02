@@ -48,7 +48,7 @@ export default function ScientificCalculatorPage() {
         // This is a simplified parser and should be replaced with a robust math library for a real product
         const sanitized = expression
             .replace(/\^/g, '**')
-            .replace(/√/g, 'Math.sqrt')
+            .replace(/√\(([^)]*)\)/g, 'Math.sqrt($1)')
             .replace(/sin\(([^)]*)\)/g, 'Math.sin(Math.PI/180 * $1)')
             .replace(/cos\(([^)]*)\)/g, 'Math.cos(Math.PI/180 * $1)')
             .replace(/tan\(([^)]*)\)/g, 'Math.tan(Math.PI/180 * $1)')
@@ -62,7 +62,7 @@ export default function ScientificCalculatorPage() {
             .replace(/ln\(([^)]*)\)/g, 'Math.log($1)')
             .replace(/π/g, 'Math.PI')
             .replace(/e/g, 'Math.E')
-            .replace(/\\cbrt{([^}]*)}/g, 'Math.cbrt($1)');
+            .replace(/\\cbrt\(([^)]*)\)/g, 'Math.cbrt($1)');
 
         const calcResult = new Function('return ' + sanitized)();
 
@@ -80,19 +80,22 @@ export default function ScientificCalculatorPage() {
     }
   };
 
-  const buttons = [
-    {label: 'sin(', latex: '\\sin(', type: 'func'}, {label: 'cos(', latex: '\\cos(', type: 'func'}, {label: 'tan(', latex: '\\tan(', type: 'func'}, {label: 'log(', latex: '\\log(', type: 'func'}, {label: 'ln(', latex: '\\ln(', type: 'func'},
-    {label: 'asin(', latex: '\\arcsin(', type: 'func'}, {label: 'acos(', latex: '\\arccos(', type: 'func'}, {label: 'atan(', latex: '\\arctan(', type: 'func'}, {label: '(', latex: '(', type: 'op'}, {label: ')', latex: ')', type: 'op'},
-    {label: 'sinh(', latex: '\\sinh(', type: 'func'}, {label: 'cosh(', latex: '\\cosh(', type: 'func'}, {label: 'tanh(', latex: '\\tanh(', type: 'func'}, {label: 'π', latex: '\\pi', type: 'const'}, {label: 'e', latex: 'e', type: 'const'},
-    {label: '7', latex: '7', type: 'num'}, {label: '8', latex: '8', type: 'num'}, {label: '9', latex: '9', type: 'num'}, {label: '/', latex: '/', type: 'op'}, {label: '√(', latex: '\\sqrt{', type: 'op'},
-    {label: '4', latex: '4', type: 'num'}, {label: '5', latex: '5', type: 'num'}, {label: '6', latex: '6', type: 'num'}, {label: '*', latex: '\\times', type: 'op'}, {label: 'x^y', latex: '^{}', type: 'op'},
-    {label: '1', latex: '1', type: 'num'}, {label: '2', latex: '2', type: 'num'}, {label: '3', latex: '3', type: 'num'}, {label: '-', latex: '-', type: 'op'}, {label: 'cbrt', latex: '\\cbrt{}', type: 'func'},
-    {label: '0', latex: '0', type: 'num'}, {label: '.', latex: '.', type: 'op'}, {label: '+', latex: '+', type: 'op'}
+  const functionButtons = [
+    {label: 'sin', latex: 'sin('}, {label: 'cos', latex: 'cos('}, {label: 'tan', latex: 'tan('}, {label: 'log', latex: 'log('}, {label: 'ln', latex: 'ln('},
+    {label: 'sin⁻¹', latex: 'arcsin('}, {label: 'cos⁻¹', latex: 'arccos('}, {label: 'tan⁻¹', latex: 'arctan('}, {label: '(', latex: '('}, {label: ')', latex: ')'},
+    {label: 'sinh', latex: 'sinh('}, {label: 'cosh', latex: 'cosh('}, {label: 'tanh', latex: 'tanh('}, {label: 'π', latex: 'π'}, {label: 'e', latex: 'e'},
+    {label: 'xʸ', latex: '^'}, {label: '√', latex: '√('}, {label: '∛', latex: '\\cbrt('}, {label: 'x!', latex: '!'}, {label: '%', latex: '%'}
   ];
+
+  const numberButtons = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.'];
+  const operatorButtons = [
+    {label: '÷', value: '/'}, {label: '×', value: '*'}, {label: '−', value: '-'}, {label: '+', value: '+'}
+  ];
+
 
   return (
     <div className="container py-12">
-      <div className="mx-auto max-w-lg">
+      <div className="mx-auto max-w-2xl">
         <div className="text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Scientific Calculator</h1>
           <p className="mt-4 text-lg text-muted-foreground">Perform a wide range of scientific and mathematical calculations.</p>
@@ -101,30 +104,51 @@ export default function ScientificCalculatorPage() {
         <Card className="mt-12">
           <CardHeader>
             <CardTitle>Calculator</CardTitle>
-            <CardDescription>Enter your expression using the buttons below.</CardDescription>
+            <CardDescription>Enter your expression using the buttons below. Angles are in degrees.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 space-y-2 rounded-md border bg-muted p-4">
-              <div className="flex h-14 items-center justify-end text-3xl" aria-label="Calculator display">
+            <div className="mb-4 space-y-2 rounded-md border bg-muted p-4 text-right">
+              <div className="h-14 min-h-[3.5rem] text-3xl flex items-center justify-end overflow-x-auto">
                 <BlockMath math={expression || '0'} />
               </div>
               {result && 
-                <div className="flex h-10 items-center justify-end text-2xl text-muted-foreground" aria-label="Calculator result">
+                <div className="h-10 min-h-[2.5rem] text-2xl text-muted-foreground flex items-center justify-end" aria-label="Calculator result">
                   <InlineMath math={`=${result}`} />
                 </div>
               }
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
-              {buttons.map(({label, latex, type}) => (
-                <Button key={label} variant="outline" size="lg" className="text-base" onClick={() => type === 'func' ? handleFunctionClick(latex) : handleButtonClick(latex)}>
-                  <InlineMath math={latex.replace(/{}/g, '').replace(/\(/g, '')} />
-                </Button>
-              ))}
-               <Button variant="destructive" size="lg" className="text-lg" onClick={handleClear}>C</Button>
-               <Button variant="secondary" size="lg" onClick={handleBackspace}><Eraser/></Button>
-               <Button size="lg" className="col-span-2 text-lg" onClick={handleCalculate}>=</Button>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-5 gap-2">
+                    {functionButtons.map(({label, latex}) => (
+                        <Button key={label} variant="outline" className="text-base" onClick={() => handleFunctionClick(latex)}>
+                            <InlineMath math={label.replace('⁻¹', '^{-1}')} />
+                        </Button>
+                    ))}
+                </div>
+
+                <div className="grid grid-cols-4 gap-2">
+                    <div className="col-span-3 grid grid-cols-3 gap-2">
+                         {numberButtons.map((label) => (
+                            <Button key={label} variant="secondary" className="text-xl" onClick={() => handleButtonClick(label)}>
+                                {label}
+                            </Button>
+                        ))}
+                        <Button variant="destructive" className="text-lg" onClick={handleClear}>C</Button>
+                        <Button onClick={handleBackspace} variant="secondary"><Eraser/></Button>
+                    </div>
+
+                    <div className="col-span-1 grid grid-cols-1 gap-2">
+                         {operatorButtons.map(({label, value}) => (
+                            <Button key={label} variant="outline" className="text-xl" onClick={() => handleButtonClick(value)}>
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
+                     <Button className="col-span-4 text-xl" onClick={handleCalculate}>=</Button>
+                </div>
             </div>
+
           </CardContent>
         </Card>
       </div>
