@@ -156,12 +156,6 @@ export const categories: Category[] = [
             description: 'Perform standard and scientific calculations.',
             icon: FunctionSquare,
             path: '/tools/scientific-calculator',
-        },
-        {
-            name: 'Advanced Scientific Calculator',
-            description: 'A scientific calculator with calculation history.',
-            icon: FunctionSquare,
-            path: '/tools/advanced-scientific-calculator',
         }
     ]
   },
