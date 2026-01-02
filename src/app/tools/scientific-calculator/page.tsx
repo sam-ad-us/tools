@@ -3,69 +3,70 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Eraser } from 'lucide-react';
+import { BlockMath, InlineMath } from 'react-katex';
 
 export default function ScientificCalculatorPage() {
-  const [display, setDisplay] = useState('');
+  const [expression, setExpression] = useState('');
   const [result, setResult] = useState('');
   const { toast } = useToast();
 
   const handleButtonClick = (value: string) => {
-    if (result && !['+', '-', '*', '/', '^'].includes(value)) {
-        setDisplay(value);
+    if (result) {
+        if (['+', '-', '*', '/', '^'].includes(value)) {
+            setExpression(result + value);
+        } else {
+            setExpression(value);
+        }
         setResult('');
-    } else if (result && ['+', '-', '*', '/', '^'].includes(value)) {
-        setDisplay(result + value);
-        setResult('');
-    }
-    else {
-        setDisplay(display + value);
+    } else {
+        setExpression(prev => prev + value);
     }
   };
 
   const handleFunctionClick = (func: string) => {
-    setDisplay(display + func + '(');
-  }
-
+    setExpression(prev => prev + func);
+  };
+  
   const handleClear = () => {
-    setDisplay('');
+    setExpression('');
     setResult('');
   };
 
   const handleBackspace = () => {
-    if(result) {
-        handleClear();
-        return;
+    if (result) {
+      handleClear();
+      return;
     }
-    setDisplay(display.slice(0, -1));
+    setExpression(prev => prev.slice(0, -1));
   };
   
   const handleCalculate = () => {
-    if (!display) return;
+    if (!expression) return;
     try {
-        const sanitized = display
+        // This is a simplified parser and should be replaced with a robust math library for a real product
+        const sanitized = expression
             .replace(/\^/g, '**')
             .replace(/√/g, 'Math.sqrt')
-            .replace(/sin\(/g, 'Math.sin(Math.PI/180 *')
-            .replace(/cos\(/g, 'Math.cos(Math.PI/180 *')
-            .replace(/tan\(/g, 'Math.tan(Math.PI/180 *')
-            .replace(/asin\(/g, '(180/Math.PI * Math.asin(')
-            .replace(/acos\(/g, '(180/Math.PI * Math.acos(')
-            .replace(/atan\(/g, '(180/Math.PI * Math.atan(')
-            .replace(/sinh\(/g, 'Math.sinh(')
-            .replace(/cosh\(/g, 'Math.cosh(')
-            .replace(/tanh\(/g, 'Math.tanh(')
-            .replace(/log\(/g, 'Math.log10(')
-            .replace(/ln\(/g, 'Math.log(')
+            .replace(/sin\(([^)]*)\)/g, 'Math.sin(Math.PI/180 * $1)')
+            .replace(/cos\(([^)]*)\)/g, 'Math.cos(Math.PI/180 * $1)')
+            .replace(/tan\(([^)]*)\)/g, 'Math.tan(Math.PI/180 * $1)')
+            .replace(/arcsin\(([^)]*)\)/g, '(180/Math.PI * Math.asin($1))')
+            .replace(/arccos\(([^)]*)\)/g, '(180/Math.PI * Math.acos($1))')
+            .replace(/arctan\(([^)]*)\)/g, '(180/Math.PI * Math.atan($1))')
+            .replace(/sinh\(([^)]*)\)/g, 'Math.sinh($1)')
+            .replace(/cosh\(([^)]*)\)/g, 'Math.cosh($1)')
+            .replace(/tanh\(([^)]*)\)/g, 'Math.tanh($1)')
+            .replace(/log\(([^)]*)\)/g, 'Math.log10($1)')
+            .replace(/ln\(([^)]*)\)/g, 'Math.log($1)')
             .replace(/π/g, 'Math.PI')
             .replace(/e/g, 'Math.E')
-            .replace(/cbrt\(/g, 'Math.cbrt(');
+            .replace(/\\cbrt{([^}]*)}/g, 'Math.cbrt($1)');
 
         const calcResult = new Function('return ' + sanitized)();
 
-        if(isNaN(calcResult) || !isFinite(calcResult)) {
+        if (isNaN(calcResult) || !isFinite(calcResult)) {
             throw new Error("Invalid calculation");
         }
         setResult(String(calcResult));
@@ -80,13 +81,13 @@ export default function ScientificCalculatorPage() {
   };
 
   const buttons = [
-    {label: 'sin', type: 'func'}, {label: 'cos', type: 'func'}, {label: 'tan', type: 'func'}, {label: 'log', type: 'func'}, {label: 'ln', type: 'func'},
-    {label: 'asin', type: 'func'}, {label: 'acos', type: 'func'}, {label: 'atan', type: 'func'}, {label: '(', type: 'op'}, {label: ')', type: 'op'},
-    {label: 'sinh', type: 'func'}, {label: 'cosh', type: 'func'}, {label: 'tanh', type: 'func'}, {label: 'π', type: 'const'}, {label: 'e', type: 'const'},
-    {label: '7', type: 'num'}, {label: '8', type: 'num'}, {label: '9', type: 'num'}, {label: '/', type: 'op'}, {label: '√', type: 'op'},
-    {label: '4', type: 'num'}, {label: '5', type: 'num'}, {label: '6', type: 'num'}, {label: '*', type: 'op'}, {label: '^', type: 'op'},
-    {label: '1', type: 'num'}, {label: '2', type: 'num'}, {label: '3', type: 'num'}, {label: '-', type: 'op'}, {label: 'cbrt', type: 'func'},
-    {label: '0', type: 'num'}, {label: '.', type: 'op'}, {label: '+', type: 'op'}
+    {label: 'sin(', latex: '\\sin(', type: 'func'}, {label: 'cos(', latex: '\\cos(', type: 'func'}, {label: 'tan(', latex: '\\tan(', type: 'func'}, {label: 'log(', latex: '\\log(', type: 'func'}, {label: 'ln(', latex: '\\ln(', type: 'func'},
+    {label: 'asin(', latex: '\\arcsin(', type: 'func'}, {label: 'acos(', latex: '\\arccos(', type: 'func'}, {label: 'atan(', latex: '\\arctan(', type: 'func'}, {label: '(', latex: '(', type: 'op'}, {label: ')', latex: ')', type: 'op'},
+    {label: 'sinh(', latex: '\\sinh(', type: 'func'}, {label: 'cosh(', latex: '\\cosh(', type: 'func'}, {label: 'tanh(', latex: '\\tanh(', type: 'func'}, {label: 'π', latex: '\\pi', type: 'const'}, {label: 'e', latex: 'e', type: 'const'},
+    {label: '7', latex: '7', type: 'num'}, {label: '8', latex: '8', type: 'num'}, {label: '9', latex: '9', type: 'num'}, {label: '/', latex: '/', type: 'op'}, {label: '√(', latex: '\\sqrt{', type: 'op'},
+    {label: '4', latex: '4', type: 'num'}, {label: '5', latex: '5', type: 'num'}, {label: '6', latex: '6', type: 'num'}, {label: '*', latex: '\\times', type: 'op'}, {label: 'x^y', latex: '^{}', type: 'op'},
+    {label: '1', latex: '1', type: 'num'}, {label: '2', latex: '2', type: 'num'}, {label: '3', latex: '3', type: 'num'}, {label: '-', latex: '-', type: 'op'}, {label: 'cbrt', latex: '\\cbrt{}', type: 'func'},
+    {label: '0', latex: '0', type: 'num'}, {label: '.', latex: '.', type: 'op'}, {label: '+', latex: '+', type: 'op'}
   ];
 
   return (
@@ -103,21 +104,21 @@ export default function ScientificCalculatorPage() {
             <CardDescription>Enter your expression using the buttons below.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 space-y-2">
-              <Input
-                type="text"
-                readOnly
-                value={display || "0"}
-                className="h-14 text-right text-3xl font-mono bg-muted"
-                aria-label="Calculator display"
-              />
-              {result && <p className="h-10 text-right text-2xl font-mono text-muted-foreground truncate" aria-label="Calculator result">={result}</p>}
+            <div className="mb-4 space-y-2 rounded-md border bg-muted p-4">
+              <div className="flex h-14 items-center justify-end text-3xl" aria-label="Calculator display">
+                <BlockMath math={expression || '0'} />
+              </div>
+              {result && 
+                <div className="flex h-10 items-center justify-end text-2xl text-muted-foreground" aria-label="Calculator result">
+                  <InlineMath math={`=${result}`} />
+                </div>
+              }
             </div>
 
             <div className="grid grid-cols-5 gap-2">
-              {buttons.map(({label, type}) => (
-                <Button key={label} variant="outline" size="lg" className="text-base" onClick={() => type === 'func' ? handleFunctionClick(label) : handleButtonClick(label)}>
-                  {label}
+              {buttons.map(({label, latex, type}) => (
+                <Button key={label} variant="outline" size="lg" className="text-base" onClick={() => type === 'func' ? handleFunctionClick(latex) : handleButtonClick(latex)}>
+                  <InlineMath math={latex.replace(/{}/g, '').replace(/\(/g, '')} />
                 </Button>
               ))}
                <Button variant="destructive" size="lg" className="text-lg" onClick={handleClear}>C</Button>

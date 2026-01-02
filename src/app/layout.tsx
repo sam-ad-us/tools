@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
+import 'katex/dist/katex.min.css';
 
 export const metadata: Metadata = {
   title: 'Toolbox Central',
