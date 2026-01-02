@@ -7,25 +7,66 @@ import { useToast } from '@/hooks/use-toast';
 import { Eraser } from 'lucide-react';
 import { BlockMath, InlineMath } from 'react-katex';
 
+// Helper to check if a character is an operator
+const isOperator = (char: string): boolean => ['+', '-', '*', '/', '^'].includes(char);
+
+// Factorial function
+const factorial = (n: number): number => {
+  if (n < 0) return NaN; // Factorial is not defined for negative numbers
+  if (n === 0 || n === 1) return 1;
+  let result = 1;
+  for (let i = 2; i <= n; i++) {
+    result *= i;
+  }
+  return result;
+};
+
 export default function ScientificCalculatorPage() {
   const [expression, setExpression] = useState('');
   const [result, setResult] = useState('');
   const { toast } = useToast();
 
   const handleButtonClick = (value: string) => {
-    if (result) {
-        if (['+', '-', '*', '/', '^'].includes(value)) {
-            setExpression(result + value);
-        } else {
-            setExpression(value);
-        }
-        setResult('');
+    if (result && !isOperator(value)) {
+      setExpression(value);
+      setResult('');
+    } else if (result && isOperator(value)) {
+      setExpression(result + value);
+      setResult('');
     } else {
-        setExpression(prev => prev + value);
+      setExpression(prev => prev + value);
     }
   };
 
   const handleFunctionClick = (func: string) => {
+    if (func === '!') {
+       // Find the last number to apply factorial to
+       const match = expression.match(/(\d+(\.\d+)?)$/);
+       if(match) {
+         const numStr = match[1];
+         const num = parseFloat(numStr);
+         if (!isNaN(num) && Number.isInteger(num)) {
+            const fact = factorial(num);
+            const newExpression = expression.slice(0, -numStr.length) + fact.toString();
+            setExpression(newExpression);
+         } else {
+            toast({ variant: 'destructive', title: 'Invalid Input', description: 'Factorial can only be applied to integers.' });
+         }
+       }
+       return;
+    }
+    
+     if (func === '%') {
+      try {
+        // Evaluate the current expression and divide by 100
+        const currentVal = new Function('return ' + expression.replace(/\^/g, '**'))();
+        setExpression(String(currentVal / 100));
+      } catch {
+        toast({ variant: 'destructive', title: 'Invalid Expression', description: 'Cannot calculate percentage of an invalid expression.' });
+      }
+      return;
+    }
+    
     setExpression(prev => prev + func);
   };
   
@@ -45,13 +86,13 @@ export default function ScientificCalculatorPage() {
   const handleCalculate = () => {
     if (!expression) return;
     try {
-        // This is a simplified parser and should be replaced with a robust math library for a real product
+        // A more robust parser is needed for full CAS features. This is a stop-gap.
         const sanitized = expression
             .replace(/\^/g, '**')
             .replace(/√\(([^)]*)\)/g, 'Math.sqrt($1)')
-            .replace(/sin\(([^)]*)\)/g, 'Math.sin(Math.PI/180 * $1)')
-            .replace(/cos\(([^)]*)\)/g, 'Math.cos(Math.PI/180 * $1)')
-            .replace(/tan\(([^)]*)\)/g, 'Math.tan(Math.PI/180 * $1)')
+            .replace(/sin\(([^)]*)\)/g, 'Math.sin(Math.PI/180 * ($1))')
+            .replace(/cos\(([^)]*)\)/g, 'Math.cos(Math.PI/180 * ($1))')
+            .replace(/tan\(([^)]*)\)/g, 'Math.tan(Math.PI/180 * ($1))')
             .replace(/arcsin\(([^)]*)\)/g, '(180/Math.PI * Math.asin($1))')
             .replace(/arccos\(([^)]*)\)/g, '(180/Math.PI * Math.acos($1))')
             .replace(/arctan\(([^)]*)\)/g, '(180/Math.PI * Math.atan($1))')
@@ -63,13 +104,14 @@ export default function ScientificCalculatorPage() {
             .replace(/π/g, 'Math.PI')
             .replace(/e/g, 'Math.E')
             .replace(/\\cbrt\(([^)]*)\)/g, 'Math.cbrt($1)');
-
+        
+        // This is still using Function constructor which is not ideal, but necessary without a proper math library.
         const calcResult = new Function('return ' + sanitized)();
 
         if (isNaN(calcResult) || !isFinite(calcResult)) {
             throw new Error("Invalid calculation");
         }
-        setResult(String(calcResult));
+        setResult(String(Number(calcResult.toFixed(10)))); // Limit precision
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -109,7 +151,7 @@ export default function ScientificCalculatorPage() {
           <CardContent>
             <div className="mb-4 space-y-2 rounded-md border bg-muted p-4 text-right">
               <div className="h-14 min-h-[3.5rem] text-3xl flex items-center justify-end overflow-x-auto">
-                <BlockMath math={expression || '0'} />
+                <BlockMath math={expression.replace(/\*/g, '\\times').replace(/\//g, '\\div') || '0'} />
               </div>
               {result && 
                 <div className="h-10 min-h-[2.5rem] text-2xl text-muted-foreground flex items-center justify-end" aria-label="Calculator result">
