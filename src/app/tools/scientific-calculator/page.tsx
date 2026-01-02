@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Eraser, SquareRoot } from 'lucide-react';
+import { Eraser } from 'lucide-react';
 
 export default function ScientificCalculatorPage() {
   const [display, setDisplay] = useState('');
@@ -48,12 +48,12 @@ export default function ScientificCalculatorPage() {
         const sanitized = display
             .replace(/\^/g, '**')
             .replace(/√/g, 'Math.sqrt')
-            .replace(/sin\(/g, 'Math.sin(')
-            .replace(/cos\(/g, 'Math.cos(')
-            .replace(/tan\(/g, 'Math.tan(')
-            .replace(/asin\(/g, 'Math.asin(')
-            .replace(/acos\(/g, 'Math.acos(')
-            .replace(/atan\(/g, 'Math.atan(')
+            .replace(/sin\(/g, 'Math.sin(Math.PI/180 *')
+            .replace(/cos\(/g, 'Math.cos(Math.PI/180 *')
+            .replace(/tan\(/g, 'Math.tan(Math.PI/180 *')
+            .replace(/asin\(/g, '(180/Math.PI * Math.asin(')
+            .replace(/acos\(/g, '(180/Math.PI * Math.acos(')
+            .replace(/atan\(/g, '(180/Math.PI * Math.atan(')
             .replace(/sinh\(/g, 'Math.sinh(')
             .replace(/cosh\(/g, 'Math.cosh(')
             .replace(/tanh\(/g, 'Math.tanh(')
@@ -117,7 +117,7 @@ export default function ScientificCalculatorPage() {
             <div className="grid grid-cols-5 gap-2">
               {buttons.map(({label, type}) => (
                 <Button key={label} variant="outline" size="lg" className="text-base" onClick={() => type === 'func' ? handleFunctionClick(label) : handleButtonClick(label)}>
-                  {label === '√' ? <SquareRoot/> : label}
+                  {label}
                 </Button>
               ))}
                <Button variant="destructive" size="lg" className="text-lg" onClick={handleClear}>C</Button>
